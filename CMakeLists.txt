@@ -13,6 +13,8 @@ find_package(std_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
 find_package(nav2_msgs REQUIRED)
+find_package(moveit_msgs REQUIRED)
+find_package(shape_msgs REQUIRED)
 find_package(gazebo_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(tf2 REQUIRED)
@@ -60,9 +62,13 @@ ament_target_dependencies(logistics_task_manager_node
   rclcpp_action
   std_msgs
   geometry_msgs
+  sensor_msgs
   nav2_msgs
+  moveit_msgs
+  shape_msgs
   gazebo_msgs
   tf2
+  tf2_ros
 )
 
 install(TARGETS

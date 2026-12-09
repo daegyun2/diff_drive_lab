@@ -41,7 +41,7 @@
   </xacro:macro>
 
   <!-- Main Gazebo Classic 11 Physics, Control, and Sensor Plugins Macro -->
-  <xacro:macro name="ammr_gazebo_plugins" params="controllers_yaml use_3d_lidar:=false">
+  <xacro:macro name="ammr_gazebo_plugins" params="controllers_yaml use_3d_lidar:=false use_arm:=true">
 
     <!-- ============================= -->
     <!-- Gazebo Visuals & Friction     -->
@@ -133,6 +133,10 @@
         <state_interface name="position"/>
         <state_interface name="velocity"/>
       </joint>
+
+      <xacro:if value="${use_arm}">
+        <xacro:ammr_ur5e_ros2_control_joints tf_prefix="ur_"/>
+      </xacro:if>
     </ros2_control>
 
     <gazebo>

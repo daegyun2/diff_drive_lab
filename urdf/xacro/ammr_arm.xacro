@@ -1,0 +1,205 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- Official UR5e kinematic/mesh macro from ur_description -->
+  <xacro:include filename="$(find ur_description)/urdf/ur_macro.xacro"/>
+
+  <!-- UR5e + Compact Parallel Gripper mounted on rear tower arm_mount_link -->
+  <xacro:macro name="ammr_ur5e_arm" params="parent:=arm_mount_link tf_prefix:=ur_">
+
+    <xacro:ur_robot
+      name="ur5e_arm"
+      tf_prefix="${tf_prefix}"
+      parent="${parent}"
+      ur_type="ur5e"
+      joint_limits_parameters_file="$(find ur_description)/config/ur5e/joint_limits.yaml"
+      kinematics_parameters_file="$(find ur_description)/config/ur5e/default_kinematics.yaml"
+      physical_parameters_file="$(find diff_drive_lab)/config/ur5e_sim_physical.yaml"
+      visual_parameters_file="$(find ur_description)/config/ur5e/visual_parameters.yaml"
+      generate_ros2_control_tag="false"
+      sim_gazebo="true"
+      safety_limits="false">
+      <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+    </xacro:ur_robot>
+
+    <!-- Compact Parallel-Jaw Gripper mounted on ur_tool0 (+Z points outward) -->
+    <!-- No gripper collision geometry so held Gazebo cargo boxes never suffer ODE palm-overlap impulses -->
+    <link name="gripper_base_link">
+      <visual>
+        <origin xyz="0.0 0.0 0.020" rpy="0.0 0.0 0.0"/>
+        <geometry>
+          <box size="0.240 0.055 0.040"/>
+        </geometry>
+        <material name="deck_dark"/>
+      </visual>
+      <xacro:inertial_box mass="0.12" x="0.240" y="0.055" z="0.040">
+        <origin xyz="0.0 0.0 0.020" rpy="0.0 0.0 0.0"/>
+      </xacro:inertial_box>
+    </link>
+
+    <joint name="gripper_base_joint" type="fixed">
+      <parent link="${tf_prefix}tool0"/>
+      <child link="gripper_base_link"/>
+      <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+    </joint>
+
+    <!-- Left Finger (moves inward along -X from +0.110m to +0.070m) -->
+    <link name="gripper_left_finger_link">
+      <visual>
+        <origin xyz="0.0 0.0 0.045" rpy="0.0 0.0 0.0"/>
+        <geometry>
+          <box size="0.016 0.040 0.090"/>
+        </geometry>
+        <material name="flange_metal"/>
+      </visual>
+      <xacro:inertial_box mass="0.03" x="0.016" y="0.040" z="0.090">
+        <origin xyz="0.0 0.0 0.045" rpy="0.0 0.0 0.0"/>
+      </xacro:inertial_box>
+    </link>
+
+    <joint name="gripper_left_finger_joint" type="prismatic">
+      <parent link="gripper_base_link"/>
+      <child link="gripper_left_finger_link"/>
+      <origin xyz="0.110 0.0 0.040" rpy="0.0 0.0 0.0"/>
+      <axis xyz="-1 0 0"/>
+      <limit lower="0.0" upper="0.040" effort="20.0" velocity="0.2"/>
+      <dynamics damping="0.5" friction="0.1"/>
+    </joint>
+
+    <!-- Right Finger (moves inward along +X from -0.110m to -0.070m) -->
+    <link name="gripper_right_finger_link">
+      <visual>
+        <origin xyz="0.0 0.0 0.045" rpy="0.0 0.0 0.0"/>
+        <geometry>
+          <box size="0.016 0.040 0.090"/>
+        </geometry>
+        <material name="flange_metal"/>
+      </visual>
+      <xacro:inertial_box mass="0.03" x="0.016" y="0.040" z="0.090">
+        <origin xyz="0.0 0.0 0.045" rpy="0.0 0.0 0.0"/>
+      </xacro:inertial_box>
+    </link>
+
+    <joint name="gripper_right_finger_joint" type="prismatic">
+      <parent link="gripper_base_link"/>
+      <child link="gripper_right_finger_link"/>
+      <origin xyz="-0.110 0.0 0.040" rpy="0.0 0.0 0.0"/>
+      <axis xyz="1 0 0"/>
+      <limit lower="0.0" upper="0.040" effort="20.0" velocity="0.2"/>
+      <dynamics damping="0.5" friction="0.1"/>
+    </joint>
+
+    <!-- Tool Center Point (TCP) between fingertips for MoveIt 2 IK -->
+    <link name="gripper_tcp_link"/>
+    <joint name="gripper_tcp_joint" type="fixed">
+      <parent link="gripper_base_link"/>
+      <child link="gripper_tcp_link"/>
+      <origin xyz="0.0 0.0 0.110" rpy="0.0 0.0 0.0"/>
+    </joint>
+
+    <gazebo reference="gripper_base_link">
+      <material>Gazebo/DarkGrey</material>
+    </gazebo>
+    <gazebo reference="gripper_left_finger_link">
+      <material>Gazebo/Grey</material>
+    </gazebo>
+    <gazebo reference="gripper_right_finger_link">
+      <material>Gazebo/Grey</material>
+    </gazebo>
+
+  </xacro:macro>
+
+  <!-- Unified ros2_control joint entries for UR5e + Gripper (inserted inside GazeboSystem) -->
+  <!-- Uses velocity command interface (ODE motor servo) instead of position teleport (SetPosition)
+       so arm motion never injects impulsive 1/dt^2 momentum spikes into the floating mobile base! -->
+  <xacro:macro name="ammr_ur5e_ros2_control_joints" params="tf_prefix:=ur_">
+    <joint name="${tf_prefix}shoulder_pan_joint">
+      <command_interface name="velocity">
+        <param name="min">-3.14</param>
+        <param name="max">3.14</param>
+      </command_interface>
+      <state_interface name="position">
+        <param name="initial_value">0.0</param>
+      </state_interface>
+      <state_interface name="velocity"/>
+    </joint>
+
+    <joint name="${tf_prefix}shoulder_lift_joint">
+      <command_interface name="velocity">
+        <param name="min">-3.14</param>
+        <param name="max">3.14</param>
+      </command_interface>
+      <state_interface name="position">
+        <param name="initial_value">-1.70</param>
+      </state_interface>
+      <state_interface name="velocity"/>
+    </joint>
+
+    <joint name="${tf_prefix}elbow_joint">
+      <command_interface name="velocity">
+        <param name="min">-3.14</param>
+        <param name="max">3.14</param>
+      </command_interface>
+      <state_interface name="position">
+        <param name="initial_value">1.80</param>
+      </state_interface>
+      <state_interface name="velocity"/>
+    </joint>
+
+    <joint name="${tf_prefix}wrist_1_joint">
+      <command_interface name="velocity">
+        <param name="min">-3.14</param>
+        <param name="max">3.14</param>
+      </command_interface>
+      <state_interface name="position">
+        <param name="initial_value">-1.67</param>
+      </state_interface>
+      <state_interface name="velocity"/>
+    </joint>
+
+    <joint name="${tf_prefix}wrist_2_joint">
+      <command_interface name="velocity">
+        <param name="min">-3.14</param>
+        <param name="max">3.14</param>
+      </command_interface>
+      <state_interface name="position">
+        <param name="initial_value">-1.5708</param>
+      </state_interface>
+      <state_interface name="velocity"/>
+    </joint>
+
+    <joint name="${tf_prefix}wrist_3_joint">
+      <command_interface name="velocity">
+        <param name="min">-3.14</param>
+        <param name="max">3.14</param>
+      </command_interface>
+      <state_interface name="position">
+        <param name="initial_value">0.0</param>
+      </state_interface>
+      <state_interface name="velocity"/>
+    </joint>
+
+    <joint name="gripper_left_finger_joint">
+      <command_interface name="velocity">
+        <param name="min">-0.2</param>
+        <param name="max">0.2</param>
+      </command_interface>
+      <state_interface name="position">
+        <param name="initial_value">0.0</param>
+      </state_interface>
+      <state_interface name="velocity"/>
+    </joint>
+
+    <joint name="gripper_right_finger_joint">
+      <command_interface name="velocity">
+        <param name="min">-0.2</param>
+        <param name="max">0.2</param>
+      </command_interface>
+      <state_interface name="position">
+        <param name="initial_value">0.0</param>
+      </state_interface>
+      <state_interface name="velocity"/>
+    </joint>
+  </xacro:macro>
+
+</robot>

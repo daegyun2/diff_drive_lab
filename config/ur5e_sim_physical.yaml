@@ -1,0 +1,123 @@
+# Ultra-lightened UR5e physical parameters for mobile AMMR Gazebo Classic 11 stability
+# Exact UR5e link geometry/offsets/CoM preserved; masses scaled to ~1.1 kg total
+# so lateral sideways swings above the 0.32m track base stay >12x inside roll-stability margin.
+
+offsets:
+  shoulder_offset: 0.138
+  elbow_offset: 0.007
+
+inertia_parameters:
+  base_mass: 0.200
+  shoulder_mass: 0.188
+  upper_arm_mass: 0.403
+  forearm_mass: 0.142
+  wrist_1_mass: 0.069
+  wrist_2_mass: 0.065
+  wrist_3_mass: 0.030
+
+  shoulder_radius: 0.060
+  upper_arm_radius: 0.054
+  elbow_radius: 0.060
+  forearm_radius: 0.040
+  wrist_radius: 0.045
+
+  links:
+    base:
+      radius: 0.06
+      length: 0.05
+
+  center_of_mass:
+    shoulder_cog:
+      x: 0.0
+      y: -0.00193
+      z: -0.02561
+    upper_arm_cog:
+      x: -0.2125
+      y: 0.0
+      z: 0.11336
+    forearm_cog:
+      x: -0.2422
+      y: 0.0
+      z: 0.0265
+    wrist_1_cog:
+      x: 0.0
+      y: -0.01634
+      z: -0.0018
+    wrist_2_cog:
+      x: 0.0
+      y: 0.01634
+      z: -0.0018
+    wrist_3_cog:
+      x: 0.0
+      y: 0.0
+      z: -0.001159
+
+  rotation:
+    shoulder:
+      roll: 1.570796326794897
+      pitch: 0
+      yaw: 0
+    upper_arm:
+      roll: 0
+      pitch: 0
+      yaw: 0
+    forearm:
+      roll: 0
+      pitch: 0
+      yaw: 0
+    wrist_1:
+      roll: 1.570796326794897
+      pitch: 0
+      yaw: 0
+    wrist_2:
+      roll: -1.570796326794897
+      pitch: 0
+      yaw: 0
+    wrist_3:
+      roll: 0
+      pitch: 0
+      yaw: 0
+
+  tensor:
+    shoulder:
+      ixx: 0.000500
+      ixy: 0.0
+      ixz: 0.0
+      iyy: 0.000500
+      iyz: 0.0
+      izz: 0.000500
+    upper_arm:
+      ixx: 0.001000
+      ixy: 0.0
+      ixz: 0.0
+      iyy: 0.016000
+      iyz: 0.0
+      izz: 0.016000
+    forearm:
+      ixx: 0.000400
+      ixy: 0.0
+      ixz: 0.0
+      iyy: 0.004000
+      iyz: 0.0
+      izz: 0.004000
+    wrist_1:
+      ixx: 0.000200
+      ixy: 0.0
+      ixz: 0.0
+      iyy: 0.000200
+      iyz: 0.0
+      izz: 0.000200
+    wrist_2:
+      ixx: 0.000200
+      ixy: 0.0
+      ixz: 0.0
+      iyy: 0.000200
+      iyz: 0.0
+      izz: 0.000200
+    wrist_3:
+      ixx: 0.000150
+      ixy: 0.0
+      ixz: 0.0
+      iyy: 0.000150
+      iyz: 0.0
+      izz: 0.000150

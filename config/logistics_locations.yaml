@@ -6,17 +6,21 @@ logistics_task_manager:
     order_topic: "/logistics/order"
     status_topic: "/logistics/status"
 
-    # Pick/place backend ("logical" in Milestone 3; extensible to "moveit" in Milestone 4)
-    pick_place_mode: "logical"
+    # Pick/place backend ("moveit" = UR5e MoveIt 2 pick-and-place; "logical" = direct Gazebo load)
+    pick_place_mode: "moveit"
+    arm_group_name: "ur_manipulator"
+    gripper_group_name: "gripper"
+    arm_velocity_scaling: 0.5
+    arm_acceleration_scaling: 0.5
 
-    # false = realistic physics carry inside U-shaped cargo_deck with side rails
-    # true  = periodic kinematic sync to cargo_deck during transit
-    keep_box_attached: false
+    # true  = cargo deck clamp keeps box locked on deck during transit (recommended for AMMR)
+    # false = free physics carry inside cargo_deck rails
+    keep_box_attached: true
     return_home_after_drop: false
 
-    # Placement offset in robot base_link frame (deck Z=0.335m + box half-height 0.080m + 0.005m)
+    # Placement offset in robot base_link frame (y=+0.08m gives 4.25cm margin to left rail & clean side entry)
     cargo_deck_offset_x: 0.0
-    cargo_deck_offset_y: 0.0
+    cargo_deck_offset_y: 0.08
     cargo_deck_offset_z: 0.420
 
     load_dwell_sec: 1.5
@@ -42,15 +46,15 @@ logistics_task_manager:
         y: -2.30
         yaw: 1.5707963
 
-    # Distinct landing slots on Drop_Station deck (top Z=0.600m + box half-height 0.080m + 0.005m)
+    # Distinct landing slots on Drop_Station deck (comfortable UR5e reach ~0.72m from arm_mount_link)
     drop_slots:
       target_box_1:
         x: 2.75
-        y: -3.35
+        y: -3.22
         z: 0.685
         yaw: 0.0
       target_box_2:
         x: 3.25
-        y: -3.35
+        y: -3.22
         z: 0.685
         yaw: 0.0

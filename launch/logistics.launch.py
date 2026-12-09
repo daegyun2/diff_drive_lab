@@ -16,10 +16,15 @@ def generate_launch_description():
         default_value="true",
         description="Use Gazebo simulation /clock",
     )
+    pick_place_mode_arg = DeclareLaunchArgument(
+        "pick_place_mode",
+        default_value="moveit",
+        description="Pick/place backend: 'moveit' (UR5e MoveIt 2) or 'logical' (direct Gazebo state)",
+    )
     keep_box_attached_arg = DeclareLaunchArgument(
         "keep_box_attached",
-        default_value="false",
-        description="Keep box kinematically synced to cargo_deck during transit (false = pure Gazebo physics)",
+        default_value="true",
+        description="Keep box clamped to cargo_deck during transit (false = free Gazebo physics)",
     )
     return_home_arg = DeclareLaunchArgument(
         "return_home_after_drop",
@@ -36,6 +41,7 @@ def generate_launch_description():
             logistics_config,
             {
                 "use_sim_time": LaunchConfiguration("use_sim_time"),
+                "pick_place_mode": LaunchConfiguration("pick_place_mode"),
                 "keep_box_attached": LaunchConfiguration("keep_box_attached"),
                 "return_home_after_drop": LaunchConfiguration("return_home_after_drop"),
             },
@@ -44,6 +50,7 @@ def generate_launch_description():
 
     return LaunchDescription([
         use_sim_time_arg,
+        pick_place_mode_arg,
         keep_box_attached_arg,
         return_home_arg,
         logistics_node,

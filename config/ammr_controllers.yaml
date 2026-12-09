@@ -9,6 +9,12 @@ controller_manager:
     diff_drive_base_controller:
       type: diff_drive_controller/DiffDriveController
 
+    arm_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+
+    gripper_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+
 diff_drive_base_controller:
   ros__parameters:
     use_sim_time: true
@@ -52,3 +58,50 @@ diff_drive_base_controller:
     angular.z.min_velocity: -2.0
     angular.z.max_acceleration: 1.5
     angular.z.min_acceleration: -1.5
+
+arm_controller:
+  ros__parameters:
+    use_sim_time: true
+    joints:
+      - ur_shoulder_pan_joint
+      - ur_shoulder_lift_joint
+      - ur_elbow_joint
+      - ur_wrist_1_joint
+      - ur_wrist_2_joint
+      - ur_wrist_3_joint
+    command_interfaces:
+      - velocity
+    state_interfaces:
+      - position
+      - velocity
+    state_publish_rate: 50.0
+    action_monitor_rate: 20.0
+    allow_partial_joints_goal: false
+    constraints:
+      stopped_velocity_tolerance: 0.05
+      goal_time: 0.0
+    gains:
+      ur_shoulder_pan_joint: {p: 12.0, i: 0.0, d: 0.1, ff_velocity_scale: 1.0}
+      ur_shoulder_lift_joint: {p: 12.0, i: 0.0, d: 0.1, ff_velocity_scale: 1.0}
+      ur_elbow_joint: {p: 12.0, i: 0.0, d: 0.1, ff_velocity_scale: 1.0}
+      ur_wrist_1_joint: {p: 12.0, i: 0.0, d: 0.1, ff_velocity_scale: 1.0}
+      ur_wrist_2_joint: {p: 12.0, i: 0.0, d: 0.1, ff_velocity_scale: 1.0}
+      ur_wrist_3_joint: {p: 12.0, i: 0.0, d: 0.1, ff_velocity_scale: 1.0}
+
+gripper_controller:
+  ros__parameters:
+    use_sim_time: true
+    joints:
+      - gripper_left_finger_joint
+      - gripper_right_finger_joint
+    command_interfaces:
+      - velocity
+    state_interfaces:
+      - position
+      - velocity
+    state_publish_rate: 25.0
+    action_monitor_rate: 10.0
+    allow_partial_joints_goal: false
+    gains:
+      gripper_left_finger_joint: {p: 10.0, i: 0.0, d: 0.05, ff_velocity_scale: 1.0}
+      gripper_right_finger_joint: {p: 10.0, i: 0.0, d: 0.05, ff_velocity_scale: 1.0}
