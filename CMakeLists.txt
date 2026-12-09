@@ -62,6 +62,8 @@ install(DIRECTORY
   launch
   config
   worlds
+  maps
+  rviz
   DESTINATION share/${PROJECT_NAME}
 )
 

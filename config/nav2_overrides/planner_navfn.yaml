@@ -1,0 +1,9 @@
+# Global Planner Override: NavfnPlanner (Dijkstra / A* baseline)
+# Usage: ros2 launch diff_drive_lab navigation.launch.py planner:=navfn
+planner_server:
+  ros__parameters:
+    GridBased:
+      plugin: "nav2_navfn_planner/NavfnPlanner"
+      tolerance: 0.25
+      use_astar: true
+      allow_unknown: true
