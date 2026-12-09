@@ -3,6 +3,7 @@ import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import (
+    AppendEnvironmentVariable,
     DeclareLaunchArgument,
     IncludeLaunchDescription,
     RegisterEventHandler,
@@ -79,10 +80,28 @@ def generate_launch_description():
         value_type=str,
     )
 
-    # Force Qt XCB backend to prevent Gazebo Classic gzclient crash on Ubuntu 22.04 Wayland/Intel iGPU
+    # Force Qt XCB backend and Gazebo Classic 11 system resource paths
+    # (prevents Wayland/OGRE crash and missing Gazebo/shadow_caster / RTShaderLib
+    # when /usr/share/gazebo/setup.sh has not been sourced manually)
     set_qt_qpa_platform = SetEnvironmentVariable(
         name="QT_QPA_PLATFORM",
         value="xcb",
+    )
+    append_gazebo_resource_path = AppendEnvironmentVariable(
+        name="GAZEBO_RESOURCE_PATH",
+        value="/usr/share/gazebo-11",
+    )
+    append_gazebo_plugin_path = AppendEnvironmentVariable(
+        name="GAZEBO_PLUGIN_PATH",
+        value="/usr/lib/x86_64-linux-gnu/gazebo-11/plugins",
+    )
+    append_gazebo_model_path = AppendEnvironmentVariable(
+        name="GAZEBO_MODEL_PATH",
+        value="/usr/share/gazebo-11/models",
+    )
+    set_ogre_resource_path = SetEnvironmentVariable(
+        name="OGRE_RESOURCE_PATH",
+        value="/usr/lib/x86_64-linux-gnu/OGRE-1.9.0",
     )
 
     # Launch Gazebo Classic 11
@@ -176,6 +195,10 @@ def generate_launch_description():
 
     return LaunchDescription([
         set_qt_qpa_platform,
+        append_gazebo_resource_path,
+        append_gazebo_plugin_path,
+        append_gazebo_model_path,
+        set_ogre_resource_path,
         use_sim_time_arg,
         use_3d_lidar_arg,
         use_lidar_merger_arg,
