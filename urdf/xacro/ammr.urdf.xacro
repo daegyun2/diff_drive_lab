@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<robot name="u_shaped_ammr" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- Launch / CLI Xacro Arguments -->
+  <xacro:arg name="use_3d_lidar" default="false"/>
+  <xacro:arg name="controllers_yaml" default="$(find diff_drive_lab)/config/ammr_controllers.yaml"/>
+
+  <!-- Modular Xacro Includes -->
+  <xacro:include filename="$(find diff_drive_lab)/urdf/xacro/inertial_macros.xacro"/>
+  <xacro:include filename="$(find diff_drive_lab)/urdf/xacro/ammr_base.xacro"/>
+  <xacro:include filename="$(find diff_drive_lab)/urdf/xacro/gazebo_plugins.xacro"/>
+
+  <!-- Instantiate U-Shaped AMMR Base and Gazebo Classic 11 Plugins -->
+  <xacro:ammr_base/>
+  <xacro:ammr_gazebo_plugins
+    controllers_yaml="$(arg controllers_yaml)"
+    use_3d_lidar="$(arg use_3d_lidar)"/>
+
+</robot>

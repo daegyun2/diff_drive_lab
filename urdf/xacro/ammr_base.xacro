@@ -1,0 +1,390 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ============================= -->
+  <!-- Shared AMMR Geometric Params  -->
+  <!-- ============================= -->
+  <xacro:property name="chassis_length" value="0.736"/>
+  <xacro:property name="chassis_width" value="0.477"/>
+  <xacro:property name="chassis_mass" value="42.0"/>
+
+  <xacro:property name="wheel_radius" value="0.085"/>
+  <xacro:property name="wheel_width" value="0.045"/>
+  <xacro:property name="wheel_separation" value="0.32"/>
+  <xacro:property name="wheel_mass" value="2.0"/>
+
+  <xacro:property name="caster_radius" value="0.025"/>
+  <xacro:property name="caster_x_offset" value="0.27"/>
+  <xacro:property name="caster_y_offset" value="0.16"/>
+  <xacro:property name="caster_mass" value="0.3"/>
+
+  <!-- ============================= -->
+  <!-- RViz Visual Materials         -->
+  <!-- ============================= -->
+  <material name="chassis_white">
+    <color rgba="0.95 0.96 0.98 1.0"/>
+  </material>
+  <material name="mid_gray">
+    <color rgba="0.35 0.38 0.42 1.0"/>
+  </material>
+  <material name="deck_dark">
+    <color rgba="0.18 0.20 0.23 1.0"/>
+  </material>
+  <material name="rail_gray">
+    <color rgba="0.50 0.54 0.58 1.0"/>
+  </material>
+  <material name="wheel_black">
+    <color rgba="0.12 0.12 0.14 1.0"/>
+  </material>
+  <material name="lidar_blue">
+    <color rgba="0.12 0.52 0.92 1.0"/>
+  </material>
+  <material name="estop_red">
+    <color rgba="0.88 0.14 0.14 1.0"/>
+  </material>
+  <material name="flange_metal">
+    <color rgba="0.65 0.68 0.72 1.0"/>
+  </material>
+
+  <!-- ============================= -->
+  <!-- Helper Macros                 -->
+  <!-- ============================= -->
+  <xacro:macro name="drive_wheel" params="prefix y_offset">
+    <link name="${prefix}_wheel_link">
+      <visual>
+        <origin xyz="0.0 0.0 0.0" rpy="${pi/2} 0.0 0.0"/>
+        <geometry>
+          <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+        </geometry>
+        <material name="wheel_black"/>
+      </visual>
+      <collision>
+        <origin xyz="0.0 0.0 0.0" rpy="${pi/2} 0.0 0.0"/>
+        <geometry>
+          <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+        </geometry>
+      </collision>
+      <xacro:inertial_cylinder mass="${wheel_mass}" length="${wheel_width}" radius="${wheel_radius}">
+        <origin xyz="0.0 0.0 0.0" rpy="${pi/2} 0.0 0.0"/>
+      </xacro:inertial_cylinder>
+    </link>
+
+    <joint name="${prefix}_wheel_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="${prefix}_wheel_link"/>
+      <origin xyz="0.0 ${y_offset} ${wheel_radius}" rpy="0.0 0.0 0.0"/>
+      <axis xyz="0 1 0"/>
+      <dynamics damping="0.1" friction="0.1"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:macro name="caster_wheel" params="prefix x_offset y_offset">
+    <link name="${prefix}_caster">
+      <visual name="${prefix}_caster_visual">
+        <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+        <geometry>
+          <sphere radius="${caster_radius}"/>
+        </geometry>
+        <material name="wheel_black"/>
+      </visual>
+      <collision name="${prefix}_caster_collision">
+        <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+        <geometry>
+          <sphere radius="${caster_radius}"/>
+        </geometry>
+      </collision>
+      <xacro:inertial_sphere mass="${caster_mass}" radius="${caster_radius}">
+        <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+      </xacro:inertial_sphere>
+    </link>
+
+    <joint name="${prefix}_caster_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="${prefix}_caster"/>
+      <origin xyz="${x_offset} ${y_offset} ${caster_radius}" rpy="0.0 0.0 0.0"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- ============================= -->
+  <!-- Main U-Shaped AMMR Base Macro -->
+  <!-- ============================= -->
+  <xacro:macro name="ammr_base">
+
+    <!-- Massless root link on ground plane to satisfy KDL root inertia rule -->
+    <link name="base_footprint"/>
+
+    <joint name="base_footprint_joint" type="fixed">
+      <parent link="base_footprint"/>
+      <child link="base_link"/>
+      <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+    </joint>
+
+    <!-- Main chassis link (Z = 0.0 at floor contact plane) -->
+    <link name="base_link">
+      <!-- Low Center of Mass (z = 0.28 m) to prevent pitching during acceleration/braking -->
+      <xacro:inertial_box mass="${chassis_mass}" x="${chassis_length}" y="${chassis_width}" z="0.56">
+        <origin xyz="0.0 0.0 0.28" rpy="0.0 0.0 0.0"/>
+      </xacro:inertial_box>
+
+      <!-- 1. Lower Bumper / Skirt (Z 0.040 to 0.110) -->
+      <visual name="bumper_visual">
+        <origin xyz="0.0 0.0 0.075" rpy="0.0 0.0 0.0"/>
+        <geometry>
+          <box size="${chassis_length} ${chassis_width} 0.070"/>
+        </geometry>
+        <material name="deck_dark"/>
+      </visual>
+      <collision name="bumper_collision">
+        <origin xyz="0.0 0.0 0.075" rpy="0.0 0.0 0.0"/>
+        <geometry>
+          <box size="${chassis_length} ${chassis_width} 0.070"/>
+        </geometry>
+      </collision>
+
+      <!-- 2. Mid Recess Body (Z 0.110 to 0.190, recessed for diagonal 2D LiDAR FOV) -->
+      <visual name="mid_recess_visual">
+        <origin xyz="0.0 0.0 0.150" rpy="0.0 0.0 0.0"/>
+        <geometry>
+          <box size="0.580 0.380 0.080"/>
+        </geometry>
+        <material name="mid_gray"/>
+      </visual>
+      <collision name="mid_recess_collision">
+        <origin xyz="0.0 0.0 0.150" rpy="0.0 0.0 0.0"/>
+        <geometry>
+          <box size="0.580 0.380 0.080"/>
+        </geometry>
+      </collision>
+
+      <!-- 3. Upper White Body (Z 0.190 to 0.310) -->
+      <visual name="upper_body_visual">
+        <origin xyz="0.0 0.0 0.250" rpy="0.0 0.0 0.0"/>
+        <geometry>
+          <box size="0.720 0.465 0.120"/>
+        </geometry>
+        <material name="chassis_white"/>
+      </visual>
+      <collision name="upper_body_collision">
+        <origin xyz="0.0 0.0 0.250" rpy="0.0 0.0 0.0"/>
+        <geometry>
+          <box size="0.720 0.465 0.120"/>
+        </geometry>
+      </collision>
+
+      <!-- 4. Central Cargo Deck (0.380 x 0.465, center Z = 0.3225, top surface Z = 0.335) -->
+      <visual name="cargo_deck_visual">
+        <origin xyz="0.0 0.0 0.3225" rpy="0.0 0.0 0.0"/>
+        <geometry>
+          <box size="0.380 0.465 0.025"/>
+        </geometry>
+        <material name="deck_dark"/>
+      </visual>
+      <collision name="cargo_deck_collision">
+        <origin xyz="0.0 0.0 0.3225" rpy="0.0 0.0 0.0"/>
+        <geometry>
+          <box size="0.380 0.465 0.025"/>
+        </geometry>
+      </collision>
+
+      <!-- Cargo Deck Side Containment Lips / Rails (Z 0.335 to 0.370) -->
+      <visual name="cargo_rail_left_visual">
+        <origin xyz="0.0 0.2225 0.3525" rpy="0.0 0.0 0.0"/>
+        <geometry>
+          <box size="0.380 0.020 0.035"/>
+        </geometry>
+        <material name="rail_gray"/>
+      </visual>
+      <collision name="cargo_rail_left_collision">
+        <origin xyz="0.0 0.2225 0.3525" rpy="0.0 0.0 0.0"/>
+        <geometry>
+          <box size="0.380 0.020 0.035"/>
+        </geometry>
+      </collision>
+
+      <visual name="cargo_rail_right_visual">
+        <origin xyz="0.0 -0.2225 0.3525" rpy="0.0 0.0 0.0"/>
+        <geometry>
+          <box size="0.380 0.020 0.035"/>
+        </geometry>
+        <material name="rail_gray"/>
+      </visual>
+      <collision name="cargo_rail_right_collision">
+        <origin xyz="0.0 -0.2225 0.3525" rpy="0.0 0.0 0.0"/>
+        <geometry>
+          <box size="0.380 0.020 0.035"/>
+        </geometry>
+      </collision>
+
+      <!-- 5. Front Tower (+X, x = 0.275, height Z = 1.20 m, cap center Z = 1.2025 m) -->
+      <visual name="front_tower_visual">
+        <origin xyz="0.275 0.0 0.750" rpy="0.0 0.0 0.0"/>
+        <geometry>
+          <box size="0.170 0.465 0.880"/>
+        </geometry>
+        <material name="chassis_white"/>
+      </visual>
+      <collision name="front_tower_collision">
+        <origin xyz="0.275 0.0 0.750" rpy="0.0 0.0 0.0"/>
+        <geometry>
+          <box size="0.170 0.465 0.880"/>
+        </geometry>
+      </collision>
+
+      <visual name="front_tower_cap_visual">
+        <origin xyz="0.275 0.0 1.2025" rpy="0.0 0.0 0.0"/>
+        <geometry>
+          <box size="0.175 0.470 0.025"/>
+        </geometry>
+        <material name="deck_dark"/>
+      </visual>
+      <collision name="front_tower_cap_collision">
+        <origin xyz="0.275 0.0 1.2025" rpy="0.0 0.0 0.0"/>
+        <geometry>
+          <box size="0.175 0.470 0.025"/>
+        </geometry>
+      </collision>
+
+      <!-- Front Display Panel -->
+      <visual name="display_panel_visual">
+        <origin xyz="0.362 0.0 0.920" rpy="0.0 0.0 0.0"/>
+        <geometry>
+          <box size="0.008 0.240 0.160"/>
+        </geometry>
+        <material name="deck_dark"/>
+      </visual>
+
+      <!-- Side Emergency Stop (E-Stop) Button -->
+      <visual name="estop_button_visual">
+        <origin xyz="0.275 -0.238 1.030" rpy="${pi/2} 0.0 0.0"/>
+        <geometry>
+          <cylinder radius="0.018" length="0.015"/>
+        </geometry>
+        <material name="estop_red"/>
+      </visual>
+
+      <!-- 6. Rear Manipulator Tower (-X, x = -0.275, height Z = 0.96 m, cap center Z = 0.9625 m) -->
+      <visual name="rear_tower_visual">
+        <origin xyz="-0.275 0.0 0.630" rpy="0.0 0.0 0.0"/>
+        <geometry>
+          <box size="0.170 0.465 0.640"/>
+        </geometry>
+        <material name="chassis_white"/>
+      </visual>
+      <collision name="rear_tower_collision">
+        <origin xyz="-0.275 0.0 0.630" rpy="0.0 0.0 0.0"/>
+        <geometry>
+          <box size="0.170 0.465 0.640"/>
+        </geometry>
+      </collision>
+
+      <visual name="rear_tower_cap_visual">
+        <origin xyz="-0.275 0.0 0.9625" rpy="0.0 0.0 0.0"/>
+        <geometry>
+          <box size="0.175 0.470 0.025"/>
+        </geometry>
+        <material name="deck_dark"/>
+      </visual>
+      <collision name="rear_tower_cap_collision">
+        <origin xyz="-0.275 0.0 0.9625" rpy="0.0 0.0 0.0"/>
+        <geometry>
+          <box size="0.175 0.470 0.025"/>
+        </geometry>
+      </collision>
+
+      <!-- Rear Manipulator Mounting Flange Base (Z 0.975 to 0.9825) -->
+      <visual name="arm_mount_flange_visual">
+        <origin xyz="-0.275 0.0 0.97875" rpy="0.0 0.0 0.0"/>
+        <geometry>
+          <cylinder radius="0.075" length="0.0075"/>
+        </geometry>
+        <material name="flange_metal"/>
+      </visual>
+    </link>
+
+    <!-- Reference Frame - Central Cargo Deck Top Surface (Z = 0.335 m) -->
+    <link name="cargo_deck_link"/>
+    <joint name="cargo_deck_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="cargo_deck_link"/>
+      <origin xyz="0.0 0.0 0.335" rpy="0.0 0.0 0.0"/>
+    </joint>
+
+    <!-- Reference Frame - Future 6-DOF Manipulator Mounting Flange -->
+    <link name="arm_mount_link"/>
+    <joint name="arm_mount_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="arm_mount_link"/>
+      <origin xyz="-0.275 0.0 0.9825" rpy="0.0 0.0 0.0"/>
+    </joint>
+
+    <!-- Differential Drive Wheels -->
+    <xacro:drive_wheel prefix="left" y_offset="${wheel_separation / 2.0}"/>
+    <xacro:drive_wheel prefix="right" y_offset="${-wheel_separation / 2.0}"/>
+
+    <!-- Four Auxiliary Frictionless Caster Spheres -->
+    <xacro:caster_wheel prefix="front_left"  x_offset="${caster_x_offset}"  y_offset="${caster_y_offset}"/>
+    <xacro:caster_wheel prefix="front_right" x_offset="${caster_x_offset}"  y_offset="${-caster_y_offset}"/>
+    <xacro:caster_wheel prefix="rear_left"   x_offset="${-caster_x_offset}" y_offset="${caster_y_offset}"/>
+    <xacro:caster_wheel prefix="rear_right"  x_offset="${-caster_x_offset}" y_offset="${-caster_y_offset}"/>
+
+    <!-- Top 3D LiDAR Link (Front Tower Top, Z = 1.25 m) -->
+    <!-- No collision element so optional 3D ray sensor never self-occludes -->
+    <link name="lidar_3d_link">
+      <visual name="lidar_3d_visual">
+        <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+        <geometry>
+          <cylinder radius="0.042" length="0.070"/>
+        </geometry>
+        <material name="lidar_blue"/>
+      </visual>
+      <xacro:inertial_cylinder mass="0.2" length="0.070" radius="0.042">
+        <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+      </xacro:inertial_cylinder>
+    </link>
+    <joint name="lidar_3d_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="lidar_3d_link"/>
+      <origin xyz="0.275 0.0 1.250" rpy="0.0 0.0 0.0"/>
+    </joint>
+
+    <!-- Diagonal Dual 2D LiDAR Links (Recessed Chassis Corners) -->
+    <!-- No collision elements so 2D ray sensors never self-occlude -->
+    <link name="lidar_2d_front_left">
+      <visual name="lidar_2d_fl_visual">
+        <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+        <geometry>
+          <cylinder radius="0.028" length="0.045"/>
+        </geometry>
+        <material name="lidar_blue"/>
+      </visual>
+      <xacro:inertial_cylinder mass="0.1" length="0.045" radius="0.028">
+        <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+      </xacro:inertial_cylinder>
+    </link>
+    <joint name="lidar_2d_front_left_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="lidar_2d_front_left"/>
+      <origin xyz="0.335 0.205 0.132" rpy="0.0 0.0 0.785398"/>
+    </joint>
+
+    <link name="lidar_2d_rear_right">
+      <visual name="lidar_2d_rr_visual">
+        <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+        <geometry>
+          <cylinder radius="0.028" length="0.045"/>
+        </geometry>
+        <material name="lidar_blue"/>
+      </visual>
+      <xacro:inertial_cylinder mass="0.1" length="0.045" radius="0.028">
+        <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+      </xacro:inertial_cylinder>
+    </link>
+    <joint name="lidar_2d_rear_right_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="lidar_2d_rear_right"/>
+      <origin xyz="-0.335 -0.205 0.132" rpy="0.0 0.0 -2.356194"/>
+    </joint>
+
+  </xacro:macro>
+
+</robot>
