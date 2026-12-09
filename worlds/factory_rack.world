@@ -1,0 +1,804 @@
+<?xml version="1.0"?>
+<sdf version="1.6">
+  <world name="factory_rack_world">
+
+    <!-- =========================================================== -->
+    <!-- Physics, Scene, Lighting & GUI (Gazebo Classic 11 + iGPU)   -->
+    <!-- =========================================================== -->
+    <physics name="default_physics" default="true" type="ode">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+      <real_time_update_rate>1000</real_time_update_rate>
+      <ode>
+        <solver>
+          <type>quick</type>
+          <iters>50</iters>
+          <sor>1.3</sor>
+        </solver>
+        <constraints>
+          <cfm>0.0</cfm>
+          <erp>0.2</erp>
+          <contact_max_correcting_vel>100.0</contact_max_correcting_vel>
+          <contact_surface_layer>0.001</contact_surface_layer>
+        </constraints>
+      </ode>
+    </physics>
+
+    <!-- Disable dynamic shadows to maintain high RTF on Intel integrated GPU -->
+    <scene>
+      <ambient>0.65 0.65 0.65 1.0</ambient>
+      <background>0.75 0.78 0.82 1.0</background>
+      <shadows>false</shadows>
+    </scene>
+
+    <gui fullscreen="0">
+      <camera name="user_camera">
+        <pose>0.0 -8.8 7.6 0.0 0.68 1.5708</pose>
+        <view_controller>orbit</view_controller>
+        <projection_type>perspective</projection_type>
+      </camera>
+    </gui>
+
+    <!-- Self-contained Overhead Industrial Lighting (no external model DB needed) -->
+    <light name="factory_sun" type="directional">
+      <cast_shadows>false</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.85 0.85 0.85 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <attenuation>
+        <range>1000</range>
+        <constant>0.9</constant>
+        <linear>0.01</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+      <direction>-0.3 0.2 -0.9</direction>
+    </light>
+
+    <!-- Gazebo Classic ROS 2 Entity State Plugin (enables /gazebo/get_entity_state & /gazebo/set_entity_state) -->
+    <plugin name="gazebo_ros_state" filename="libgazebo_ros_state.so">
+      <ros>
+        <namespace>/gazebo</namespace>
+      </ros>
+      <update_rate>10.0</update_rate>
+    </plugin>
+
+    <!-- =========================================================== -->
+    <!-- Self-Contained Factory Ground Plane                         -->
+    <!-- =========================================================== -->
+    <model name="factory_ground_plane">
+      <static>true</static>
+      <link name="ground_link">
+        <collision name="ground_collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>40 40</size>
+            </plane>
+          </geometry>
+          <surface>
+            <friction>
+              <ode>
+                <mu>1.0</mu>
+                <mu2>1.0</mu2>
+              </ode>
+            </friction>
+          </surface>
+        </collision>
+        <visual name="ground_visual">
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>40 40</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.55 0.57 0.60 1</ambient>
+            <diffuse>0.62 0.64 0.67 1</diffuse>
+            <specular>0.05 0.05 0.05 1</specular>
+          </material>
+        </visual>
+        <!-- Factory Interior Concrete Slab Visual (12.0m x 10.0m) -->
+        <visual name="factory_floor_slab">
+          <pose>0 0 0.0005 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>12.0 10.0 0.001</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.70 0.72 0.74 1</ambient>
+            <diffuse>0.76 0.78 0.80 1</diffuse>
+            <specular>0.08 0.08 0.08 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- =========================================================== -->
+    <!-- Outer Perimeter Walls (12.0m x 10.0m interior: X[-6,6], Y[-5,5]) -->
+    <!-- =========================================================== -->
+    <model name="factory_walls">
+      <static>true</static>
+      <link name="walls_link">
+        <!-- North Wall (inner face Y = +5.0) -->
+        <collision name="north_wall_col">
+          <pose>0.0 5.1 1.25 0 0 0</pose>
+          <geometry><box><size>12.4 0.2 2.5</size></box></geometry>
+        </collision>
+        <visual name="north_wall_vis">
+          <pose>0.0 5.1 1.25 0 0 0</pose>
+          <geometry><box><size>12.4 0.2 2.5</size></box></geometry>
+          <material>
+            <ambient>0.78 0.80 0.82 1</ambient>
+            <diffuse>0.82 0.84 0.86 1</diffuse>
+          </material>
+        </visual>
+
+        <!-- South Wall (inner face Y = -5.0) -->
+        <collision name="south_wall_col">
+          <pose>0.0 -5.1 1.25 0 0 0</pose>
+          <geometry><box><size>12.4 0.2 2.5</size></box></geometry>
+        </collision>
+        <visual name="south_wall_vis">
+          <pose>0.0 -5.1 1.25 0 0 0</pose>
+          <geometry><box><size>12.4 0.2 2.5</size></box></geometry>
+          <material>
+            <ambient>0.78 0.80 0.82 1</ambient>
+            <diffuse>0.82 0.84 0.86 1</diffuse>
+          </material>
+        </visual>
+
+        <!-- East Wall (inner face X = +6.0) -->
+        <collision name="east_wall_col">
+          <pose>6.1 0.0 1.25 0 0 0</pose>
+          <geometry><box><size>0.2 10.0 2.5</size></box></geometry>
+        </collision>
+        <visual name="east_wall_vis">
+          <pose>6.1 0.0 1.25 0 0 0</pose>
+          <geometry><box><size>0.2 10.0 2.5</size></box></geometry>
+          <material>
+            <ambient>0.74 0.76 0.79 1</ambient>
+            <diffuse>0.78 0.80 0.83 1</diffuse>
+          </material>
+        </visual>
+
+        <!-- West Wall (inner face X = -6.0) -->
+        <collision name="west_wall_col">
+          <pose>-6.1 0.0 1.25 0 0 0</pose>
+          <geometry><box><size>0.2 10.0 2.5</size></box></geometry>
+        </collision>
+        <visual name="west_wall_vis">
+          <pose>-6.1 0.0 1.25 0 0 0</pose>
+          <geometry><box><size>0.2 10.0 2.5</size></box></geometry>
+          <material>
+            <ambient>0.74 0.76 0.79 1</ambient>
+            <diffuse>0.78 0.80 0.83 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- =========================================================== -->
+    <!-- Storage Rack A (North-West, front face Y = +3.10m)          -->
+    <!-- Solid base Z 0.0~0.18m for 2D LiDAR (Z=0.132m)              -->
+    <!-- Tier 1 pickup shelf top surface Z = 0.65m                   -->
+    <!-- =========================================================== -->
+    <model name="Rack_A">
+      <static>true</static>
+      <pose>-2.5 3.5 0.0 0 0 0</pose>
+      <link name="rack_a_link">
+        <!-- Lower Solid Plinth (Z: 0.00 ~ 0.18m, crisp LiDAR silhouette) -->
+        <collision name="base_plinth_col">
+          <pose>0.0 0.0 0.09 0 0 0</pose>
+          <geometry><box><size>2.00 0.80 0.18</size></box></geometry>
+        </collision>
+        <visual name="base_plinth_vis">
+          <pose>0.0 0.0 0.09 0 0 0</pose>
+          <geometry><box><size>2.00 0.80 0.18</size></box></geometry>
+          <material>
+            <ambient>0.18 0.26 0.42 1</ambient>
+            <diffuse>0.20 0.30 0.50 1</diffuse>
+          </material>
+        </visual>
+
+        <!-- 4 Vertical Corner Posts reaching Z = 0.00m -->
+        <collision name="post_fl_col">
+          <pose>-0.97 -0.37 0.825 0 0 0</pose>
+          <geometry><box><size>0.06 0.06 1.65</size></box></geometry>
+        </collision>
+        <visual name="post_fl_vis">
+          <pose>-0.97 -0.37 0.825 0 0 0</pose>
+          <geometry><box><size>0.06 0.06 1.65</size></box></geometry>
+          <material>
+            <ambient>0.15 0.25 0.48 1</ambient>
+            <diffuse>0.18 0.30 0.58 1</diffuse>
+          </material>
+        </visual>
+
+        <collision name="post_fr_col">
+          <pose>0.97 -0.37 0.825 0 0 0</pose>
+          <geometry><box><size>0.06 0.06 1.65</size></box></geometry>
+        </collision>
+        <visual name="post_fr_vis">
+          <pose>0.97 -0.37 0.825 0 0 0</pose>
+          <geometry><box><size>0.06 0.06 1.65</size></box></geometry>
+          <material>
+            <ambient>0.15 0.25 0.48 1</ambient>
+            <diffuse>0.18 0.30 0.58 1</diffuse>
+          </material>
+        </visual>
+
+        <collision name="post_rl_col">
+          <pose>-0.97 0.37 0.825 0 0 0</pose>
+          <geometry><box><size>0.06 0.06 1.65</size></box></geometry>
+        </collision>
+        <visual name="post_rl_vis">
+          <pose>-0.97 0.37 0.825 0 0 0</pose>
+          <geometry><box><size>0.06 0.06 1.65</size></box></geometry>
+          <material>
+            <ambient>0.15 0.25 0.48 1</ambient>
+            <diffuse>0.18 0.30 0.58 1</diffuse>
+          </material>
+        </visual>
+
+        <collision name="post_rr_col">
+          <pose>0.97 0.37 0.825 0 0 0</pose>
+          <geometry><box><size>0.06 0.06 1.65</size></box></geometry>
+        </collision>
+        <visual name="post_rr_vis">
+          <pose>0.97 0.37 0.825 0 0 0</pose>
+          <geometry><box><size>0.06 0.06 1.65</size></box></geometry>
+          <material>
+            <ambient>0.15 0.25 0.48 1</ambient>
+            <diffuse>0.18 0.30 0.58 1</diffuse>
+          </material>
+        </visual>
+
+        <!-- Tier 1 Primary Pickup Shelf (top surface Z = 0.65m) -->
+        <collision name="shelf_tier1_col">
+          <pose>0.0 0.0 0.635 0 0 0</pose>
+          <geometry><box><size>1.94 0.78 0.03</size></box></geometry>
+        </collision>
+        <visual name="shelf_tier1_vis">
+          <pose>0.0 0.0 0.635 0 0 0</pose>
+          <geometry><box><size>1.94 0.78 0.03</size></box></geometry>
+          <material>
+            <ambient>0.82 0.42 0.10 1</ambient>
+            <diffuse>0.90 0.48 0.12 1</diffuse>
+          </material>
+        </visual>
+
+        <!-- Rear Backstop Rail on Tier 1 -->
+        <collision name="tier1_backstop_col">
+          <pose>0.0 0.375 0.70 0 0 0</pose>
+          <geometry><box><size>1.90 0.03 0.10</size></box></geometry>
+        </collision>
+        <visual name="tier1_backstop_vis">
+          <pose>0.0 0.375 0.70 0 0 0</pose>
+          <geometry><box><size>1.90 0.03 0.10</size></box></geometry>
+          <material>
+            <ambient>0.75 0.36 0.08 1</ambient>
+            <diffuse>0.85 0.42 0.10 1</diffuse>
+          </material>
+        </visual>
+
+        <!-- Tier 2 Upper Shelf (top surface Z = 1.25m) -->
+        <collision name="shelf_tier2_col">
+          <pose>0.0 0.0 1.235 0 0 0</pose>
+          <geometry><box><size>1.94 0.78 0.03</size></box></geometry>
+        </collision>
+        <visual name="shelf_tier2_vis">
+          <pose>0.0 0.0 1.235 0 0 0</pose>
+          <geometry><box><size>1.94 0.78 0.03</size></box></geometry>
+          <material>
+            <ambient>0.82 0.42 0.10 1</ambient>
+            <diffuse>0.90 0.48 0.12 1</diffuse>
+          </material>
+        </visual>
+
+        <!-- Top Structural Cap (Z = 1.65m) -->
+        <collision name="top_cap_col">
+          <pose>0.0 0.0 1.635 0 0 0</pose>
+          <geometry><box><size>2.00 0.80 0.03</size></box></geometry>
+        </collision>
+        <visual name="top_cap_vis">
+          <pose>0.0 0.0 1.635 0 0 0</pose>
+          <geometry><box><size>2.00 0.80 0.03</size></box></geometry>
+          <material>
+            <ambient>0.18 0.26 0.42 1</ambient>
+            <diffuse>0.20 0.30 0.50 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- =========================================================== -->
+    <!-- Storage Rack B (North-East, front face Y = +3.10m)          -->
+    <!-- Solid base Z 0.0~0.18m for 2D LiDAR (Z=0.132m)              -->
+    <!-- Tier 1 pickup shelf top surface Z = 0.65m                   -->
+    <!-- =========================================================== -->
+    <model name="Rack_B">
+      <static>true</static>
+      <pose>2.5 3.5 0.0 0 0 0</pose>
+      <link name="rack_b_link">
+        <!-- Lower Solid Plinth (Z: 0.00 ~ 0.18m) -->
+        <collision name="base_plinth_col">
+          <pose>0.0 0.0 0.09 0 0 0</pose>
+          <geometry><box><size>2.00 0.80 0.18</size></box></geometry>
+        </collision>
+        <visual name="base_plinth_vis">
+          <pose>0.0 0.0 0.09 0 0 0</pose>
+          <geometry><box><size>2.00 0.80 0.18</size></box></geometry>
+          <material>
+            <ambient>0.18 0.26 0.42 1</ambient>
+            <diffuse>0.20 0.30 0.50 1</diffuse>
+          </material>
+        </visual>
+
+        <!-- 4 Vertical Corner Posts reaching Z = 0.00m -->
+        <collision name="post_fl_col">
+          <pose>-0.97 -0.37 0.825 0 0 0</pose>
+          <geometry><box><size>0.06 0.06 1.65</size></box></geometry>
+        </collision>
+        <visual name="post_fl_vis">
+          <pose>-0.97 -0.37 0.825 0 0 0</pose>
+          <geometry><box><size>0.06 0.06 1.65</size></box></geometry>
+          <material>
+            <ambient>0.15 0.25 0.48 1</ambient>
+            <diffuse>0.18 0.30 0.58 1</diffuse>
+          </material>
+        </visual>
+
+        <collision name="post_fr_col">
+          <pose>0.97 -0.37 0.825 0 0 0</pose>
+          <geometry><box><size>0.06 0.06 1.65</size></box></geometry>
+        </collision>
+        <visual name="post_fr_vis">
+          <pose>0.97 -0.37 0.825 0 0 0</pose>
+          <geometry><box><size>0.06 0.06 1.65</size></box></geometry>
+          <material>
+            <ambient>0.15 0.25 0.48 1</ambient>
+            <diffuse>0.18 0.30 0.58 1</diffuse>
+          </material>
+        </visual>
+
+        <collision name="post_rl_col">
+          <pose>-0.97 0.37 0.825 0 0 0</pose>
+          <geometry><box><size>0.06 0.06 1.65</size></box></geometry>
+        </collision>
+        <visual name="post_rl_vis">
+          <pose>-0.97 0.37 0.825 0 0 0</pose>
+          <geometry><box><size>0.06 0.06 1.65</size></box></geometry>
+          <material>
+            <ambient>0.15 0.25 0.48 1</ambient>
+            <diffuse>0.18 0.30 0.58 1</diffuse>
+          </material>
+        </visual>
+
+        <collision name="post_rr_col">
+          <pose>0.97 0.37 0.825 0 0 0</pose>
+          <geometry><box><size>0.06 0.06 1.65</size></box></geometry>
+        </collision>
+        <visual name="post_rr_vis">
+          <pose>0.97 0.37 0.825 0 0 0</pose>
+          <geometry><box><size>0.06 0.06 1.65</size></box></geometry>
+          <material>
+            <ambient>0.15 0.25 0.48 1</ambient>
+            <diffuse>0.18 0.30 0.58 1</diffuse>
+          </material>
+        </visual>
+
+        <!-- Tier 1 Primary Pickup Shelf (top surface Z = 0.65m) -->
+        <collision name="shelf_tier1_col">
+          <pose>0.0 0.0 0.635 0 0 0</pose>
+          <geometry><box><size>1.94 0.78 0.03</size></box></geometry>
+        </collision>
+        <visual name="shelf_tier1_vis">
+          <pose>0.0 0.0 0.635 0 0 0</pose>
+          <geometry><box><size>1.94 0.78 0.03</size></box></geometry>
+          <material>
+            <ambient>0.82 0.62 0.12 1</ambient>
+            <diffuse>0.92 0.70 0.16 1</diffuse>
+          </material>
+        </visual>
+
+        <!-- Rear Backstop Rail on Tier 1 -->
+        <collision name="tier1_backstop_col">
+          <pose>0.0 0.375 0.70 0 0 0</pose>
+          <geometry><box><size>1.90 0.03 0.10</size></box></geometry>
+        </collision>
+        <visual name="tier1_backstop_vis">
+          <pose>0.0 0.375 0.70 0 0 0</pose>
+          <geometry><box><size>1.90 0.03 0.10</size></box></geometry>
+          <material>
+            <ambient>0.75 0.55 0.10 1</ambient>
+            <diffuse>0.85 0.64 0.14 1</diffuse>
+          </material>
+        </visual>
+
+        <!-- Tier 2 Upper Shelf (top surface Z = 1.25m) -->
+        <collision name="shelf_tier2_col">
+          <pose>0.0 0.0 1.235 0 0 0</pose>
+          <geometry><box><size>1.94 0.78 0.03</size></box></geometry>
+        </collision>
+        <visual name="shelf_tier2_vis">
+          <pose>0.0 0.0 1.235 0 0 0</pose>
+          <geometry><box><size>1.94 0.78 0.03</size></box></geometry>
+          <material>
+            <ambient>0.82 0.62 0.12 1</ambient>
+            <diffuse>0.92 0.70 0.16 1</diffuse>
+          </material>
+        </visual>
+
+        <!-- Top Structural Cap (Z = 1.65m) -->
+        <collision name="top_cap_col">
+          <pose>0.0 0.0 1.635 0 0 0</pose>
+          <geometry><box><size>2.00 0.80 0.03</size></box></geometry>
+        </collision>
+        <visual name="top_cap_vis">
+          <pose>0.0 0.0 1.635 0 0 0</pose>
+          <geometry><box><size>2.00 0.80 0.03</size></box></geometry>
+          <material>
+            <ambient>0.18 0.26 0.42 1</ambient>
+            <diffuse>0.20 0.30 0.50 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- =========================================================== -->
+    <!-- Drop Station (South-East, front face Y = -3.00m)            -->
+    <!-- Solid base Z 0.0~0.18m for 2D LiDAR, top deck Z = 0.60m     -->
+    <!-- =========================================================== -->
+    <model name="Drop_Station">
+      <static>true</static>
+      <pose>3.0 -3.5 0.0 0 0 0</pose>
+      <link name="drop_station_link">
+        <!-- Lower Solid Plinth (Z: 0.00 ~ 0.18m) -->
+        <collision name="drop_plinth_col">
+          <pose>0.0 0.0 0.09 0 0 0</pose>
+          <geometry><box><size>1.60 1.00 0.18</size></box></geometry>
+        </collision>
+        <visual name="drop_plinth_vis">
+          <pose>0.0 0.0 0.09 0 0 0</pose>
+          <geometry><box><size>1.60 1.00 0.18</size></box></geometry>
+          <material>
+            <ambient>0.22 0.24 0.26 1</ambient>
+            <diffuse>0.28 0.30 0.33 1</diffuse>
+          </material>
+        </visual>
+
+        <!-- 4 Corner Support Legs (Z: 0.00 ~ 0.56m) -->
+        <collision name="leg_1_col">
+          <pose>-0.75 -0.45 0.28 0 0 0</pose>
+          <geometry><box><size>0.08 0.08 0.56</size></box></geometry>
+        </collision>
+        <visual name="leg_1_vis">
+          <pose>-0.75 -0.45 0.28 0 0 0</pose>
+          <geometry><box><size>0.08 0.08 0.56</size></box></geometry>
+          <material>
+            <ambient>0.25 0.27 0.30 1</ambient>
+            <diffuse>0.32 0.34 0.38 1</diffuse>
+          </material>
+        </visual>
+
+        <collision name="leg_2_col">
+          <pose>0.75 -0.45 0.28 0 0 0</pose>
+          <geometry><box><size>0.08 0.08 0.56</size></box></geometry>
+        </collision>
+        <visual name="leg_2_vis">
+          <pose>0.75 -0.45 0.28 0 0 0</pose>
+          <geometry><box><size>0.08 0.08 0.56</size></box></geometry>
+          <material>
+            <ambient>0.25 0.27 0.30 1</ambient>
+            <diffuse>0.32 0.34 0.38 1</diffuse>
+          </material>
+        </visual>
+
+        <collision name="leg_3_col">
+          <pose>-0.75 0.45 0.28 0 0 0</pose>
+          <geometry><box><size>0.08 0.08 0.56</size></box></geometry>
+        </collision>
+        <visual name="leg_3_vis">
+          <pose>-0.75 0.45 0.28 0 0 0</pose>
+          <geometry><box><size>0.08 0.08 0.56</size></box></geometry>
+          <material>
+            <ambient>0.25 0.27 0.30 1</ambient>
+            <diffuse>0.32 0.34 0.38 1</diffuse>
+          </material>
+        </visual>
+
+        <collision name="leg_4_col">
+          <pose>0.75 0.45 0.28 0 0 0</pose>
+          <geometry><box><size>0.08 0.08 0.56</size></box></geometry>
+        </collision>
+        <visual name="leg_4_vis">
+          <pose>0.75 0.45 0.28 0 0 0</pose>
+          <geometry><box><size>0.08 0.08 0.56</size></box></geometry>
+          <material>
+            <ambient>0.25 0.27 0.30 1</ambient>
+            <diffuse>0.32 0.34 0.38 1</diffuse>
+          </material>
+        </visual>
+
+        <!-- Flat Receiving Deck (top surface Z = 0.60m) -->
+        <collision name="drop_deck_col">
+          <pose>0.0 0.0 0.58 0 0 0</pose>
+          <geometry><box><size>1.60 1.00 0.04</size></box></geometry>
+        </collision>
+        <visual name="drop_deck_vis">
+          <pose>0.0 0.0 0.58 0 0 0</pose>
+          <geometry><box><size>1.60 1.00 0.04</size></box></geometry>
+          <material>
+            <ambient>0.14 0.52 0.28 1</ambient>
+            <diffuse>0.18 0.64 0.34 1</diffuse>
+          </material>
+        </visual>
+
+        <!-- Yellow Safety Trim on Front Edge -->
+        <visual name="drop_front_stripe_vis">
+          <pose>0.0 0.502 0.58 0 0 0</pose>
+          <geometry><box><size>1.58 0.008 0.036</size></box></geometry>
+          <material>
+            <ambient>0.92 0.78 0.10 1</ambient>
+            <diffuse>0.98 0.84 0.12 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- =========================================================== -->
+    <!-- Asymmetric Staging Landmark (South-West, aids SLAM/AMCL)    -->
+    <!-- =========================================================== -->
+    <model name="Staging_Rack_C">
+      <static>true</static>
+      <pose>-3.2 -3.5 0.0 0 0 0</pose>
+      <link name="staging_link">
+        <collision name="staging_base_col">
+          <pose>0.0 0.0 0.09 0 0 0</pose>
+          <geometry><box><size>1.80 0.80 0.18</size></box></geometry>
+        </collision>
+        <visual name="staging_base_vis">
+          <pose>0.0 0.0 0.09 0 0 0</pose>
+          <geometry><box><size>1.80 0.80 0.18</size></box></geometry>
+          <material>
+            <ambient>0.32 0.35 0.38 1</ambient>
+            <diffuse>0.38 0.42 0.46 1</diffuse>
+          </material>
+        </visual>
+        <collision name="staging_body_col">
+          <pose>0.0 0.0 0.59 0 0 0</pose>
+          <geometry><box><size>1.76 0.76 0.82</size></box></geometry>
+        </collision>
+        <visual name="staging_body_vis">
+          <pose>0.0 0.0 0.59 0 0 0</pose>
+          <geometry><box><size>1.76 0.76 0.82</size></box></geometry>
+          <material>
+            <ambient>0.46 0.49 0.52 1</ambient>
+            <diffuse>0.54 0.57 0.60 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- =========================================================== -->
+    <!-- Dynamic Cargo Boxes (0.5 kg each, on Rack_A & Rack_B Tier 1)-->
+    <!-- Size 0.18m x 0.18m x 0.16m, shelf top Z = 0.65m             -->
+    <!-- =========================================================== -->
+    <model name="target_box_1">
+      <static>false</static>
+      <pose>-2.5 3.28 0.731 0 0 0</pose>
+      <link name="box_link">
+        <inertial>
+          <mass>0.5</mass>
+          <inertia>
+            <ixx>0.002417</ixx>
+            <ixy>0.0</ixy>
+            <ixz>0.0</ixz>
+            <iyy>0.002417</iyy>
+            <iyz>0.0</iyz>
+            <izz>0.002700</izz>
+          </inertia>
+        </inertial>
+        <collision name="box_collision">
+          <geometry><box><size>0.18 0.18 0.16</size></box></geometry>
+          <surface>
+            <friction>
+              <ode>
+                <mu>0.8</mu>
+                <mu2>0.8</mu2>
+              </ode>
+            </friction>
+            <contact>
+              <ode>
+                <kp>100000.0</kp>
+                <kd>10.0</kd>
+                <min_depth>0.001</min_depth>
+              </ode>
+            </contact>
+          </surface>
+        </collision>
+        <visual name="box_visual">
+          <geometry><box><size>0.18 0.18 0.16</size></box></geometry>
+          <material>
+            <ambient>0.82 0.24 0.12 1</ambient>
+            <diffuse>0.92 0.30 0.15 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="target_box_2">
+      <static>false</static>
+      <pose>2.5 3.28 0.731 0 0 0</pose>
+      <link name="box_link">
+        <inertial>
+          <mass>0.5</mass>
+          <inertia>
+            <ixx>0.002417</ixx>
+            <ixy>0.0</ixy>
+            <ixz>0.0</ixz>
+            <iyy>0.002417</iyy>
+            <iyz>0.0</iyz>
+            <izz>0.002700</izz>
+          </inertia>
+        </inertial>
+        <collision name="box_collision">
+          <geometry><box><size>0.18 0.18 0.16</size></box></geometry>
+          <surface>
+            <friction>
+              <ode>
+                <mu>0.8</mu>
+                <mu2>0.8</mu2>
+              </ode>
+            </friction>
+            <contact>
+              <ode>
+                <kp>100000.0</kp>
+                <kd>10.0</kd>
+                <min_depth>0.001</min_depth>
+              </ode>
+            </contact>
+          </surface>
+        </collision>
+        <visual name="box_visual">
+          <geometry><box><size>0.18 0.18 0.16</size></box></geometry>
+          <material>
+            <ambient>0.10 0.56 0.78 1</ambient>
+            <diffuse>0.14 0.66 0.90 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- =========================================================== -->
+    <!-- Floor Docking Zone Markers (Visual-Only, No Collision)      -->
+    <!-- =========================================================== -->
+    <model name="dock_marker_rack_a">
+      <static>true</static>
+      <pose>-2.5 2.40 0.002 0 0 0</pose>
+      <link name="marker_link">
+        <visual name="outer_pad">
+          <cast_shadows>false</cast_shadows>
+          <geometry><box><size>0.90 0.90 0.002</size></box></geometry>
+          <material>
+            <ambient>0.12 0.45 0.85 1</ambient>
+            <diffuse>0.16 0.55 0.95 1</diffuse>
+          </material>
+        </visual>
+        <visual name="inner_pad">
+          <pose>0 0 0.0005 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry><box><size>0.78 0.78 0.002</size></box></geometry>
+          <material>
+            <ambient>0.72 0.78 0.84 1</ambient>
+            <diffuse>0.78 0.84 0.90 1</diffuse>
+          </material>
+        </visual>
+        <!-- Rear-facing manipulator alignment bar toward Rack_A (+Y) -->
+        <visual name="align_bar">
+          <pose>0 0.36 0.001 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry><box><size>0.50 0.05 0.002</size></box></geometry>
+          <material>
+            <ambient>0.95 0.75 0.10 1</ambient>
+            <diffuse>1.0 0.82 0.12 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="dock_marker_rack_b">
+      <static>true</static>
+      <pose>2.5 2.40 0.002 0 0 0</pose>
+      <link name="marker_link">
+        <visual name="outer_pad">
+          <cast_shadows>false</cast_shadows>
+          <geometry><box><size>0.90 0.90 0.002</size></box></geometry>
+          <material>
+            <ambient>0.12 0.45 0.85 1</ambient>
+            <diffuse>0.16 0.55 0.95 1</diffuse>
+          </material>
+        </visual>
+        <visual name="inner_pad">
+          <pose>0 0 0.0005 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry><box><size>0.78 0.78 0.002</size></box></geometry>
+          <material>
+            <ambient>0.72 0.78 0.84 1</ambient>
+            <diffuse>0.78 0.84 0.90 1</diffuse>
+          </material>
+        </visual>
+        <visual name="align_bar">
+          <pose>0 0.36 0.001 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry><box><size>0.50 0.05 0.002</size></box></geometry>
+          <material>
+            <ambient>0.95 0.75 0.10 1</ambient>
+            <diffuse>1.0 0.82 0.12 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="dock_marker_drop_station">
+      <static>true</static>
+      <pose>3.0 -2.30 0.002 0 0 0</pose>
+      <link name="marker_link">
+        <visual name="outer_pad">
+          <cast_shadows>false</cast_shadows>
+          <geometry><box><size>0.90 0.90 0.002</size></box></geometry>
+          <material>
+            <ambient>0.14 0.62 0.30 1</ambient>
+            <diffuse>0.18 0.72 0.36 1</diffuse>
+          </material>
+        </visual>
+        <visual name="inner_pad">
+          <pose>0 0 0.0005 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry><box><size>0.78 0.78 0.002</size></box></geometry>
+          <material>
+            <ambient>0.74 0.84 0.76 1</ambient>
+            <diffuse>0.80 0.90 0.82 1</diffuse>
+          </material>
+        </visual>
+        <visual name="align_bar">
+          <pose>0 -0.36 0.001 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry><box><size>0.50 0.05 0.002</size></box></geometry>
+          <material>
+            <ambient>0.95 0.75 0.10 1</ambient>
+            <diffuse>1.0 0.82 0.12 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="dock_marker_home">
+      <static>true</static>
+      <pose>0.0 0.0 0.002 0 0 0</pose>
+      <link name="marker_link">
+        <visual name="outer_pad">
+          <cast_shadows>false</cast_shadows>
+          <geometry><box><size>0.90 0.90 0.002</size></box></geometry>
+          <material>
+            <ambient>0.48 0.50 0.54 1</ambient>
+            <diffuse>0.56 0.58 0.62 1</diffuse>
+          </material>
+        </visual>
+        <visual name="inner_pad">
+          <pose>0 0 0.0005 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry><box><size>0.80 0.80 0.002</size></box></geometry>
+          <material>
+            <ambient>0.72 0.74 0.76 1</ambient>
+            <diffuse>0.78 0.80 0.82 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+  </world>
+</sdf>

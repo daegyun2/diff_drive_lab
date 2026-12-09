@@ -21,7 +21,7 @@ def generate_launch_description():
 
     xacro_file = os.path.join(pkg_share, "urdf", "xacro", "ammr.urdf.xacro")
     controllers_yaml = os.path.join(pkg_share, "config", "ammr_controllers.yaml")
-    default_world = os.path.join(gazebo_ros_share, "worlds", "empty.world")
+    default_world = os.path.join(pkg_share, "worlds", "factory_rack.world")
 
     # Launch arguments
     use_sim_time_arg = DeclareLaunchArgument(
