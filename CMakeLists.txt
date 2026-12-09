@@ -8,8 +8,12 @@ endif()
 # find dependencies
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(rclcpp_action REQUIRED)
+find_package(std_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
+find_package(nav2_msgs REQUIRED)
+find_package(gazebo_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(tf2 REQUIRED)
 find_package(tf2_ros REQUIRED)
@@ -48,10 +52,24 @@ ament_target_dependencies(dual_lidar_merger_node
   message_filters
 )
 
+add_executable(logistics_task_manager_node
+  src/logistics_task_manager_node.cpp
+)
+ament_target_dependencies(logistics_task_manager_node
+  rclcpp
+  rclcpp_action
+  std_msgs
+  geometry_msgs
+  nav2_msgs
+  gazebo_msgs
+  tf2
+)
+
 install(TARGETS
   diff_drive_kinematics
   diff_drive_node
   dual_lidar_merger_node
+  logistics_task_manager_node
   ARCHIVE DESTINATION lib
   LIBRARY DESTINATION lib
   RUNTIME DESTINATION lib/${PROJECT_NAME}
