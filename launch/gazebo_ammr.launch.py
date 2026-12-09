@@ -8,6 +8,7 @@ from launch.actions import (
     RegisterEventHandler,
     SetEnvironmentVariable,
 )
+from launch.conditions import IfCondition
 from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import Command, LaunchConfiguration
@@ -21,6 +22,7 @@ def generate_launch_description():
 
     xacro_file = os.path.join(pkg_share, "urdf", "xacro", "ammr.urdf.xacro")
     controllers_yaml = os.path.join(pkg_share, "config", "ammr_controllers.yaml")
+    merger_yaml = os.path.join(pkg_share, "config", "dual_lidar_merger.yaml")
     default_world = os.path.join(pkg_share, "worlds", "factory_rack.world")
 
     # Launch arguments
@@ -33,6 +35,11 @@ def generate_launch_description():
         "use_3d_lidar",
         default_value="false",
         description="Enable top 3D LiDAR plugin (disabled by default to preserve RTF on iGPU)",
+    )
+    use_lidar_merger_arg = DeclareLaunchArgument(
+        "use_lidar_merger",
+        default_value="true",
+        description="Launch dual_lidar_merger_node to publish 360-degree merged /scan",
     )
     gui_arg = DeclareLaunchArgument(
         "gui",
@@ -51,6 +58,7 @@ def generate_launch_description():
 
     use_sim_time = LaunchConfiguration("use_sim_time")
     use_3d_lidar = LaunchConfiguration("use_3d_lidar")
+    use_lidar_merger = LaunchConfiguration("use_lidar_merger")
     gui = LaunchConfiguration("gui")
     world = LaunchConfiguration("world")
     x_pose = LaunchConfiguration("x_pose")
@@ -153,10 +161,24 @@ def generate_launch_description():
         )
     )
 
+    # Dual 2D LiDAR 360-degree Merger Node (base_link frame, self-hit filtered)
+    dual_lidar_merger_node = Node(
+        package="diff_drive_lab",
+        executable="dual_lidar_merger_node",
+        name="dual_lidar_merger_node",
+        output="screen",
+        condition=IfCondition(use_lidar_merger),
+        parameters=[
+            merger_yaml,
+            {"use_sim_time": use_sim_time},
+        ],
+    )
+
     return LaunchDescription([
         set_qt_qpa_platform,
         use_sim_time_arg,
         use_3d_lidar_arg,
+        use_lidar_merger_arg,
         gui_arg,
         world_arg,
         x_pose_arg,
@@ -168,4 +190,5 @@ def generate_launch_description():
         spawn_entity_node,
         load_jsb_after_spawn,
         load_diff_drive_after_jsb,
+        dual_lidar_merger_node,
     ])

@@ -1,0 +1,18 @@
+dual_lidar_merger_node:
+  ros__parameters:
+    use_sim_time: true
+    front_scan_topic: "/scan_front"
+    rear_scan_topic: "/scan_rear"
+    merged_scan_topic: "/scan"
+    target_frame: "base_link"
+
+    # AMMR chassis bounding box for self-hit rejection (0.736m x 0.477m + margin)
+    robot_length: 0.736
+    robot_width: 0.477
+    self_hit_margin: 0.02
+
+    # 360-degree merged LaserScan parameters (0.5 deg angular resolution)
+    num_beams: 720
+    min_range: 0.12
+    max_range: 20.0
+    sync_queue_size: 10

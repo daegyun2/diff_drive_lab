@@ -13,6 +13,7 @@ find_package(nav_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(tf2 REQUIRED)
 find_package(tf2_ros REQUIRED)
+find_package(message_filters REQUIRED)
 
 include_directories(include)
 
@@ -35,9 +36,22 @@ ament_target_dependencies(diff_drive_node
   tf2_ros
 )
 
+add_executable(dual_lidar_merger_node
+  src/dual_lidar_merger_node.cpp
+)
+ament_target_dependencies(dual_lidar_merger_node
+  rclcpp
+  geometry_msgs
+  sensor_msgs
+  tf2
+  tf2_ros
+  message_filters
+)
+
 install(TARGETS
   diff_drive_kinematics
   diff_drive_node
+  dual_lidar_merger_node
   ARCHIVE DESTINATION lib
   LIBRARY DESTINATION lib
   RUNTIME DESTINATION lib/${PROJECT_NAME}
