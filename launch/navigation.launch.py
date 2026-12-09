@@ -26,6 +26,7 @@ def _build_nav2_actions(context, *args, **kwargs):
     planner = LaunchConfiguration("planner").perform(context).strip()
     controller = LaunchConfiguration("controller").perform(context).strip()
     base_params_path = LaunchConfiguration("params_file").perform(context)
+    use_composition = LaunchConfiguration("use_composition").perform(context)
 
     overrides_dir = os.path.join(pkg_share, "config", "nav2_overrides")
 
@@ -85,7 +86,7 @@ def _build_nav2_actions(context, *args, **kwargs):
             "use_sim_time": use_sim_time,
             "params_file": resolved_params_path,
             "autostart": "true",
-            "use_composition": "False",
+            "use_composition": use_composition,
         }.items(),
     )
 
@@ -139,6 +140,11 @@ def generate_launch_description():
         default_value="true",
         description="Launch RViz2 with AMMR Nav2 visualization config",
     )
+    use_composition_arg = DeclareLaunchArgument(
+        "use_composition",
+        default_value="True",
+        description="Use Nav2 composed container (recommended on Humble FastDDS to prevent lifecycle RPC timeouts)",
+    )
 
     rviz_node = Node(
         package="rviz2",
@@ -159,6 +165,7 @@ def generate_launch_description():
         planner_arg,
         controller_arg,
         use_rviz_arg,
+        use_composition_arg,
         OpaqueFunction(function=_build_nav2_actions),
         rviz_node,
     ])
