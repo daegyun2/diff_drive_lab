@@ -132,6 +132,8 @@ public:
         "/gazebo/set_entity_state", rmw_qos_profile_services_default, client_cb_group_);
 
     status_pub_ = this->create_publisher<std_msgs::msg::String>(status_topic_, 10);
+    attach_pub_ = this->create_publisher<std_msgs::msg::String>(
+        "/ammr/cargo_attach", rclcpp::QoS(10).reliable());
     collision_obj_pub_ = this->create_publisher<moveit_msgs::msg::CollisionObject>(
         "/collision_object", 10);
     order_sub_ = this->create_subscription<std_msgs::msg::String>(
@@ -288,6 +290,7 @@ private:
     // Step 2: Pick target box from shelf and load onto AMMR cargo_deck
     publishStatus("LOADING_CARGO (" + order.box_entity + ")");
     if (!executePickAction(order)) {
+      detachBox(order.box_entity);
       setHeldBox("");
       setCarryingBox("");
       publishStatus("ORDER_FAILED_LOADING (" + order.box_entity + ")");
@@ -298,6 +301,7 @@ private:
     // Step 3: Autonomous Nav2 navigation to Drop_Station docking pose
     publishStatus("NAVIGATING_TO_DROP (Drop_Station)");
     if (!navigateToPose(drop_station_dock_, "Drop_Station")) {
+      detachBox(order.box_entity);
       setCarryingBox("");
       publishStatus("ORDER_FAILED_NAV_DROP (" + order.box_entity + ")");
       publishStatus("IDLE");
@@ -307,6 +311,7 @@ private:
     // Step 4: Unload target box onto Drop_Station receiving deck
     publishStatus("UNLOADING_CARGO (" + order.box_entity + ")");
     if (!executePlaceAction(order)) {
+      detachBox(order.box_entity);
       setHeldBox("");
       setCarryingBox("");
       publishStatus("ORDER_FAILED_UNLOADING (" + order.box_entity + ")");
@@ -485,8 +490,9 @@ private:
                             "rack_grasp", ready_rack_joints_)) break;
 
       if (!moveGripper(0.022)) break;
-      setHeldBox(order.box_entity);
-      sleepSeconds(0.25);
+      // Lock box rigidly to ur_wrist_3_link inside Gazebo (1000 Hz, full 6-DOF rotation)
+      attachBoxToLink(order.box_entity, "ur_wrist_3_link");
+      sleepSeconds(0.15);
 
       if (!moveArmToTcpPose(box_in_base.x(), box_in_base.y(), box_in_base.z() + 0.18,
                             "rack_lift", ready_rack_joints_)) break;
@@ -497,14 +503,15 @@ private:
                             cargo_deck_offset_z_ + 0.22, "deck_pre_place",
                             ready_deck_joints_)) break;
       if (!moveArmToTcpPose(cargo_deck_offset_x_, 0.11,
-                            cargo_deck_offset_z_ + 0.07, "deck_place",
+                            cargo_deck_offset_z_ + 0.045, "deck_place",
                             ready_deck_joints_)) break;
 
-      setHeldBox("");
+      detachBox(order.box_entity);
       if (!moveGripper(0.0)) break;
-      placeBoxOnCargoDeck(order.box_entity);
-      sleepSeconds(0.25);
-      setCarryingBox(order.box_entity);
+      sleepSeconds(0.35);  // Let box settle naturally onto cargo_deck under gravity
+      if (keep_box_attached_) {
+        attachBoxToLink(order.box_entity, "base_footprint");
+      }
 
       moveArmToTcpPose(cargo_deck_offset_x_, 0.11,
                        cargo_deck_offset_z_ + 0.22, "deck_retreat", ready_deck_joints_);
@@ -518,6 +525,8 @@ private:
 
   bool executeMoveItPlace(const LogisticsOrder &order) {
     setCarryingBox("");
+    detachBox(order.box_entity);
+    sleepSeconds(0.15);
 
     // 1. Locate carried box on cargo_deck in live base_link frame
     tf2::Vector3 box_in_base;
@@ -549,12 +558,12 @@ private:
       if (!moveArmToJointTarget(ready_deck_joints_, "ready_deck_pick")) break;
       if (!moveArmToTcpPose(box_in_base.x(), deck_pick_y, box_in_base.z() + 0.22,
                             "deck_pre_grasp", ready_deck_joints_)) break;
-      if (!moveArmToTcpPose(box_in_base.x(), deck_pick_y, box_in_base.z() + 0.07,
+      if (!moveArmToTcpPose(box_in_base.x(), deck_pick_y, box_in_base.z() + 0.045,
                             "deck_grasp", ready_deck_joints_)) break;
 
       if (!moveGripper(0.022)) break;
-      setHeldBox(order.box_entity);
-      sleepSeconds(0.25);
+      attachBoxToLink(order.box_entity, "ur_wrist_3_link");
+      sleepSeconds(0.15);
 
       if (!moveArmToTcpPose(box_in_base.x(), deck_pick_y, box_in_base.z() + 0.22,
                             "deck_lift", ready_deck_joints_)) break;
@@ -563,13 +572,12 @@ private:
 
       if (!moveArmToTcpPose(drop_in_base.x(), drop_in_base.y(), drop_in_base.z() + 0.16,
                             "drop_pre_place", ready_rack_joints_)) break;
-      if (!moveArmToTcpPose(drop_in_base.x(), drop_in_base.y(), drop_in_base.z() + 0.05,
+      if (!moveArmToTcpPose(drop_in_base.x(), drop_in_base.y(), drop_in_base.z() + 0.045,
                             "drop_place", ready_rack_joints_)) break;
 
-      setHeldBox("");
+      detachBox(order.box_entity);
       if (!moveGripper(0.0)) break;
-      setEntityWorldPose(order.box_entity, order.drop_slot);
-      sleepSeconds(0.25);
+      sleepSeconds(0.35);  // Let box settle naturally onto Drop_Station under gravity
 
       moveArmToTcpPose(drop_in_base.x(), drop_in_base.y(), drop_in_base.z() + 0.18,
                        "drop_retreat", ready_rack_joints_);
@@ -689,21 +697,28 @@ private:
           cand[i] = sol_pos[static_cast<std::size_t>(std::distance(sol_names.begin(), it))];
         }
         if (all_found) {
-          // Unwrap revolute joints (pan, lift, wrist_1/2/3) by +-2*pi to nearest equivalent angle
-          // within [-2*pi, +2*pi] so MoveIt never executes destructive 360-deg unwinds!
+          // Unwrap revolute joints by +-2*pi to nearest equivalent angle within safe bounds
+          // so MoveIt never executes destructive 360-deg unwinds or hits +-2*pi joint limits.
           constexpr double kTwoPi = 2.0 * M_PI;
           for (std::size_t i = 0; i < cand.size(); ++i) {
             if (i == 2) continue;  // elbow_joint range is [-pi, +pi]
-            while (cand[i] - ref_joints[i] > M_PI && cand[i] - kTwoPi >= -kTwoPi) {
+            const double lo = (i == 1) ? -3.8 : -5.8;
+            const double hi = (i == 1) ? 0.6 : 5.8;
+            while (cand[i] - ref_joints[i] > M_PI && cand[i] - kTwoPi >= lo) {
               cand[i] -= kTwoPi;
             }
-            while (cand[i] - ref_joints[i] < -M_PI && cand[i] + kTwoPi <= kTwoPi) {
+            while (cand[i] - ref_joints[i] < -M_PI && cand[i] + kTwoPi <= hi) {
               cand[i] += kTwoPi;
             }
           }
-          // Strongly prefer elbow-up configurations (shoulder_lift < 0, elbow > 0)
-          const bool elbow_up = (cand[1] < -0.05 && cand[2] > 0.05);
-          const double d2 = jointDistanceSq(cand, ref_joints) + (elbow_up ? 0.0 : 50.0);
+          // Preserve current elbow branch continuity (only prefer elbow-up when starting
+          // from an elbow-up state so consecutive pre-grasp -> grasp stays smooth)
+          const bool ref_elbow_up = (ref_joints.size() > 2 && ref_joints[2] >= 0.0);
+          const bool cand_elbow_up = (cand[1] < -0.05 && cand[2] > 0.05);
+          const bool same_branch = (ref_elbow_up == (cand[2] >= 0.0));
+          const double penalty =
+              (same_branch ? 0.0 : 50.0) + ((ref_elbow_up && !cand_elbow_up) ? 20.0 : 0.0);
+          const double d2 = jointDistanceSq(cand, ref_joints) + penalty;
           if (d2 < best_dist_sq) {
             best_dist_sq = d2;
             best_sol = cand;
@@ -925,6 +940,26 @@ private:
     return res && res->success;
   }
 
+  void attachBoxToLink(const std::string &box_name, const std::string &parent_link) {
+    if (box_name.empty()) {
+      return;
+    }
+    std_msgs::msg::String msg;
+    msg.data = "ATTACH:" + box_name + ":" + robot_entity_ + ":" + parent_link;
+    attach_pub_->publish(msg);
+    sleepSeconds(0.10);
+  }
+
+  void detachBox(const std::string &box_name) {
+    if (box_name.empty()) {
+      return;
+    }
+    std_msgs::msg::String msg;
+    msg.data = "DETACH:" + box_name;
+    attach_pub_->publish(msg);
+    sleepSeconds(0.10);
+  }
+
   void setHeldBox(const std::string &box_name) {
     std::lock_guard<std::mutex> lock(carry_mutex_);
     held_box_ = box_name;
@@ -1036,6 +1071,7 @@ private:
   rclcpp::Client<SetEntityState>::SharedPtr set_state_client_;
 
   rclcpp::Publisher<std_msgs::msg::String>::SharedPtr status_pub_;
+  rclcpp::Publisher<std_msgs::msg::String>::SharedPtr attach_pub_;
   rclcpp::Publisher<moveit_msgs::msg::CollisionObject>::SharedPtr collision_obj_pub_;
   rclcpp::Subscription<std_msgs::msg::String>::SharedPtr order_sub_;
   rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr joint_state_sub_;

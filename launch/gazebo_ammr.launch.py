@@ -2,7 +2,7 @@ import os
 import re
 
 import xacro
-from ament_index_python.packages import get_package_share_directory
+from ament_index_python.packages import get_package_prefix, get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import (
     AppendEnvironmentVariable,
@@ -209,7 +209,8 @@ def generate_launch_description():
     )
     append_gazebo_plugin_path = AppendEnvironmentVariable(
         name="GAZEBO_PLUGIN_PATH",
-        value="/usr/lib/x86_64-linux-gnu/gazebo-11/plugins",
+        value=os.path.join(get_package_prefix("diff_drive_lab"), "lib")
+        + ":/usr/lib/x86_64-linux-gnu/gazebo-11/plugins",
     )
     append_gazebo_model_path = AppendEnvironmentVariable(
         name="GAZEBO_MODEL_PATH",

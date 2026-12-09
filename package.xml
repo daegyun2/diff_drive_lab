@@ -17,6 +17,8 @@
   <depend>nav2_msgs</depend>
   <depend>moveit_msgs</depend>
   <depend>shape_msgs</depend>
+  <build_depend>gazebo_dev</build_depend>
+  <depend>gazebo_ros</depend>
   <depend>gazebo_msgs</depend>
   <depend>sensor_msgs</depend>
   <depend>tf2</depend>
@@ -25,7 +27,6 @@
 
   <exec_depend>xacro</exec_depend>
   <exec_depend>robot_state_publisher</exec_depend>
-  <exec_depend>gazebo_ros</exec_depend>
   <exec_depend>gazebo_ros2_control</exec_depend>
   <exec_depend>ros2_control</exec_depend>
   <exec_depend>controller_manager</exec_depend>
@@ -47,5 +48,6 @@
 
   <export>
     <build_type>ament_cmake</build_type>
+    <gazebo_ros plugin_path="${prefix}/lib"/>
   </export>
 </package>

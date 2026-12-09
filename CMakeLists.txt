@@ -15,6 +15,8 @@ find_package(nav_msgs REQUIRED)
 find_package(nav2_msgs REQUIRED)
 find_package(moveit_msgs REQUIRED)
 find_package(shape_msgs REQUIRED)
+find_package(gazebo_dev REQUIRED)
+find_package(gazebo_ros REQUIRED)
 find_package(gazebo_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(tf2 REQUIRED)
@@ -71,11 +73,22 @@ ament_target_dependencies(logistics_task_manager_node
   tf2_ros
 )
 
+add_library(ammr_cargo_attacher_plugin SHARED
+  src/ammr_cargo_attacher_plugin.cpp
+)
+ament_target_dependencies(ammr_cargo_attacher_plugin
+  rclcpp
+  std_msgs
+  gazebo_dev
+  gazebo_ros
+)
+
 install(TARGETS
   diff_drive_kinematics
   diff_drive_node
   dual_lidar_merger_node
   logistics_task_manager_node
+  ammr_cargo_attacher_plugin
   ARCHIVE DESTINATION lib
   LIBRARY DESTINATION lib
   RUNTIME DESTINATION lib/${PROJECT_NAME}
